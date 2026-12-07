@@ -1,0 +1,13 @@
+{
+  "id": "nature",
+  "title": "Nature",
+  "rows": 8,
+  "cols": 10,
+  "words": [
+    {"answer":"COMET","clue":"An object of ice and dust that travels around the sun","row":0,"col":0,"direction":"ACROSS"},
+    {"answer":"SQUALL","clue":"A sudden strong gust of wind","row":2,"col":0,"direction":"ACROSS"},
+    {"answer":"WATER","clue":"A clear liquid needed by living things","row":4,"col":0,"direction":"ACROSS"},
+    {"answer":"RAIN","clue":"Water that falls from clouds","row":6,"col":0,"direction":"ACROSS"},
+    {"answer":"MOUNTAIN","clue":"A very high natural landform","row":0,"col":2,"direction":"DOWN"}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "food",
+  "title": "Food",
+  "rows": 8,
+  "cols": 10,
+  "words": [
+    {"answer":"PASTA","clue":"An Italian food often served with sauce","row":0,"col":0,"direction":"ACROSS"},
+    {"answer":"BANANA","clue":"A long yellow fruit","row":2,"col":0,"direction":"ACROSS"},
+    {"answer":"KIWI","clue":"A small fruit with green flesh","row":4,"col":0,"direction":"ACROSS"},
+    {"answer":"TACO","clue":"A folded tortilla with a filling","row":6,"col":0,"direction":"ACROSS"},
+    {"answer":"SANDWICH","clue":"Food made with filling between slices of bread","row":0,"col":2,"direction":"DOWN"}
+  ]
+}

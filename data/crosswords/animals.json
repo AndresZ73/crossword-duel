@@ -1,0 +1,13 @@
+{
+  "id": "animals",
+  "title": "Animals",
+  "rows": 8,
+  "cols": 10,
+  "words": [
+    {"answer":"CAT","clue":"A small pet that says meow","row":0,"col":0,"direction":"ACROSS"},
+    {"answer":"PARROT","clue":"A colorful bird that can copy sounds","row":2,"col":0,"direction":"ACROSS"},
+    {"answer":"SLOTH","clue":"A slow-moving tree-dwelling animal","row":4,"col":0,"direction":"ACROSS"},
+    {"answer":"BISON","clue":"A large shaggy animal related to cattle","row":6,"col":0,"direction":"ACROSS"},
+    {"answer":"TORTOISE","clue":"A land animal with a hard shell","row":0,"col":2,"direction":"DOWN"}
+  ]
+}

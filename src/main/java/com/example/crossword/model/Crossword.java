@@ -8,7 +8,4 @@ public class Crossword {
     public int rows;
     public int cols;
     public List<WordEntry> words;
-
-    public Crossword() {
-    }
 }

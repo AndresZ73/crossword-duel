@@ -6,7 +6,4 @@ public class WordEntry {
     public int row;
     public int col;
     public String direction;
-
-    public WordEntry() {
-    }
 }
