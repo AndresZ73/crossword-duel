@@ -16,9 +16,9 @@ public class PlayerConnection {
     private final Gson gson = new Gson();
     private final int number;
     private final GameRoom room;
-    private volatile boolean ready;
-    private volatile int score;
-    private volatile boolean finished;
+    private String name;
+    private boolean ready;
+    private int score;
 
     public PlayerConnection(Socket socket, int number, GameRoom room) throws IOException {
         this.socket = socket;
@@ -29,19 +29,41 @@ public class PlayerConnection {
     }
 
     public void run() {
-        send(Message.of("WELCOME"));
+        boolean joined = false;
         try {
-            String line;
+            String line = in.readLine();
+            Message joinMessage = gson.fromJson(line, Message.class);
+            String requestedName = "";
+            if (joinMessage != null && joinMessage.name != null) {
+                requestedName = joinMessage.name.trim();
+            }
+            if (joinMessage == null || !"JOIN".equals(joinMessage.type)
+                    || requestedName.isEmpty() || requestedName.length() > 20) {
+                sendError("Enter a username with 1 to 20 characters.");
+                return;
+            }
+            name = requestedName;
+            room.add(this);
+            joined = true;
+            Message welcome = new Message("WELCOME");
+            welcome.player = number;
+            send(welcome);
+
             while ((line = in.readLine()) != null) {
                 Message message = gson.fromJson(line, Message.class);
                 if (message == null || message.type == null) continue;
-                if (message.type.equals("READY")) room.setReady(this);
-                if (message.type.equals("ANSWER")) room.submit(this, message.wordIndex, message.answer);
+                if (message.type.equals("READY")) {
+                    room.setReady(this);
+                } else if (message.type.equals("ANSWER")) {
+                    room.submit(this, message.wordIndex, message.answer);
+                } else if (message.type.equals("SKIP")) {
+                    room.skip(this);
+                }
             }
         } catch (Exception e) {
-            System.out.println("Jugador " + number + " se desconectó.");
+            System.out.println(name == null ? "A client disconnected." : name + " disconnected.");
         } finally {
-            room.disconnected(this);
+            if (joined) room.disconnected(this);
             try { socket.close(); } catch (IOException ignored) { }
         }
     }
@@ -50,11 +72,33 @@ public class PlayerConnection {
         out.println(gson.toJson(message));
     }
 
-    public int getNumber() { return number; }
-    public int getScore() { return score; }
-    public void addScore(int points) { score += points; }
-    public boolean isReady() { return ready; }
-    public void setReady(boolean ready) { this.ready = ready; }
-    public boolean isFinished() { return finished; }
-    public void setFinished(boolean finished) { this.finished = finished; }
+    private void sendError(String text) {
+        Message error = new Message("ERROR");
+        error.text = text;
+        send(error);
+    }
+
+    public int getNumber() {
+        return number;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public int getScore() {
+        return score;
+    }
+
+    public void addScore(int points) {
+        score += points;
+    }
+
+    public boolean isReady() {
+        return ready;
+    }
+
+    public void setReady(boolean ready) {
+        this.ready = ready;
+    }
 }

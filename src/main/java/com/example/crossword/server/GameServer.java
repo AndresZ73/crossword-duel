@@ -2,17 +2,22 @@ package com.example.crossword.server;
 
 import com.example.crossword.model.Crossword;
 
+import java.io.IOException;
+import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.file.Path;
 import java.util.List;
 
 public class GameServer {
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) throws IOException {
         int port = args.length > 0 ? Integer.parseInt(args[0]) : 5000;
         List<Crossword> pool = CrosswordLoader.loadAll(Path.of("data", "crosswords"));
         GameRoom room = new GameRoom(pool);
-        System.out.println("Servidor iniciado en puerto " + port + ". Esperando dos jugadores...");
+        String ip = InetAddress.getLocalHost().getHostAddress();
+        System.out.println("Server IP: " + ip);
+        System.out.println("Server port: " + port);
+        System.out.println("Waiting for two players...");
         try (ServerSocket server = new ServerSocket(port)) {
             int nextPlayer = 1;
             while (true) {
@@ -22,11 +27,6 @@ public class GameServer {
                     continue;
                 }
                 PlayerConnection player = new PlayerConnection(socket, nextPlayer++, room);
-                if (!room.add(player)) {
-                    socket.close();
-                    nextPlayer--;
-                    continue;
-                }
                 new Thread(player::run, "player-" + player.getNumber()).start();
             }
         }
