@@ -1,0 +1,13 @@
+{
+  "id": "places",
+  "title": "Places",
+  "rows": 8,
+  "cols": 10,
+  "words": [
+    {"answer":"ISLAND","clue":"Land surrounded by water","row":0,"col":0,"direction":"ACROSS"},
+    {"answer":"CANADA","clue":"A country north of the United States","row":2,"col":0,"direction":"ACROSS"},
+    {"answer":"TEMPLE","clue":"A building used for religious worship","row":4,"col":0,"direction":"ACROSS"},
+    {"answer":"BERLIN","clue":"The capital of Germany","row":6,"col":0,"direction":"ACROSS"},
+    {"answer":"LANDMARK","clue":"A famous or important place","row":0,"col":2,"direction":"DOWN"}
+  ]
+}

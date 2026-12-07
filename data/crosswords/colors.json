@@ -1,0 +1,13 @@
+{
+  "id": "colors",
+  "title": "Colors",
+  "rows": 8,
+  "cols": 10,
+  "words": [
+    {"answer":"ROSE","clue":"A shade of pink named after a flower","row":0,"col":0,"direction":"ACROSS"},
+    {"answer":"GRAY","clue":"A mix of black and white","row":2,"col":0,"direction":"ACROSS"},
+    {"answer":"IVORY","clue":"A soft off-white color","row":4,"col":0,"direction":"ACROSS"},
+    {"answer":"MOSS","clue":"A dark green shade named after a plant","row":6,"col":0,"direction":"ACROSS"},
+    {"answer":"SHADOWS","clue":"Dark areas made when light is blocked","row":0,"col":2,"direction":"DOWN"}
+  ]
+}
