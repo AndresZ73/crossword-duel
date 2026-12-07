@@ -1,0 +1,170 @@
+.app-root,
+.game-view,
+.screen {
+    -fx-background-color: white;
+}
+
+.label {
+    -fx-text-fill: #574874;
+}
+
+.game-title {
+    -fx-font-size: 40px;
+    -fx-font-weight: bold;
+}
+
+.screen-title {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+}
+
+.subtitle,
+.status-label,
+.player-status {
+    -fx-font-size: 15px;
+}
+
+.primary-button,
+.button {
+    -fx-background-color: #574874;
+    -fx-text-fill: white;
+    -fx-background-radius: 5px;
+    -fx-padding: 8px 16px;
+}
+
+.primary-button {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-padding: 10px 28px;
+}
+
+.button:hover {
+    -fx-background-color: #6b5b85;
+}
+
+.button:disabled {
+    -fx-opacity: 0.55;
+}
+
+.secondary-button {
+    -fx-background-color: white;
+    -fx-text-fill: #574874;
+    -fx-border-color: #574874;
+    -fx-border-radius: 5px;
+    -fx-background-radius: 5px;
+}
+
+.player-card {
+    -fx-background-color: #f4f1f7;
+    -fx-border-color: #574874;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 20px;
+    -fx-min-width: 240px;
+    -fx-min-height: 130px;
+}
+
+.player-number,
+.clue-heading {
+    -fx-font-weight: bold;
+}
+
+.player-name {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.game-header {
+    -fx-background-color: white;
+    -fx-border-color: transparent transparent #574874 transparent;
+    -fx-padding: 10px;
+}
+
+.game-metric {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.round-title {
+    -fx-padding: 8px;
+    -fx-font-weight: bold;
+}
+
+.crossword-grid {
+    -fx-background-color: white;
+}
+
+.crossword-cell {
+    -fx-control-inner-background: white;
+    -fx-background-color: white;
+    -fx-text-fill: #574874;
+    -fx-border-color: #574874;
+    -fx-border-radius: 0;
+    -fx-background-radius: 0;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-padding: 0;
+}
+
+.crossword-cell.selected-cell {
+    -fx-border-color: #a18bbd;
+    -fx-border-width: 2px;
+}
+
+.crossword-cell.locked-cell {
+    -fx-control-inner-background: #e9e4ef;
+    -fx-background-color: #e9e4ef;
+}
+
+.active-square {
+    -fx-fill: white;
+    -fx-stroke: #574874;
+}
+
+.blocked-square {
+    -fx-fill: #574874;
+    -fx-stroke: #574874;
+}
+
+.cell-number {
+    -fx-font-size: 9px;
+    -fx-font-weight: bold;
+}
+
+.clue-list {
+    -fx-background-color: white;
+    -fx-padding: 10px;
+}
+
+.clue-heading {
+    -fx-font-size: 17px;
+    -fx-padding: 8px 0 2px 0;
+}
+
+.clue-label {
+    -fx-wrap-text: true;
+    -fx-padding: 3px;
+}
+
+.scroll-pane,
+.scroll-pane > .viewport {
+    -fx-background-color: white;
+}
+
+.dialog-pane {
+    -fx-background-color: white;
+}
+
+.dialog-pane .header-panel {
+    -fx-background-color: #f4f1f7;
+}
+
+.dialog-pane .content.label {
+    -fx-text-fill: #574874;
+}
+
+.dialog-pane .text-field {
+    -fx-border-color: #574874;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+}

@@ -8,6 +8,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.BorderPane;
@@ -43,9 +44,11 @@ public class CrosswordClient extends Application {
     @Override
     public void start(Stage stage) {
         root = new BorderPane();
+        root.getStyleClass().add("app-root");
         showMainMenu();
 
         Scene scene = new Scene(root, 1000, 700);
+        scene.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
         stage.setTitle("Crossword Duel");
         stage.setScene(scene);
         stage.setOnCloseRequest(event -> closeConnection());
@@ -67,11 +70,15 @@ public class CrosswordClient extends Application {
         root.setRight(null);
         root.setBottom(null);
         Label title = new Label("CROSSWORD DUEL");
+        title.getStyleClass().add("game-title");
         Label subtitle = new Label("Challenge another player");
+        subtitle.getStyleClass().add("subtitle");
         Button playButton = new Button("Play");
+        playButton.getStyleClass().add("primary-button");
         playButton.setOnAction(event -> askForConnection());
 
         VBox menu = new VBox(18, title, subtitle, playButton);
+        menu.getStyleClass().add("screen");
         menu.setAlignment(Pos.CENTER);
         root.setCenter(menu);
     }
@@ -80,6 +87,7 @@ public class CrosswordClient extends Application {
         showMainMenu();
         Alert alert = new Alert(Alert.AlertType.ERROR, text);
         alert.setHeaderText(null);
+        styleDialog(alert);
         alert.showAndWait();
     }
 
@@ -88,6 +96,7 @@ public class CrosswordClient extends Application {
         ipDialog.setTitle("Connect to a server");
         ipDialog.setHeaderText("Enter the server IP address");
         ipDialog.setContentText("Server IP:");
+        styleDialog(ipDialog);
         Optional<String> ip = ipDialog.showAndWait();
         if (ip.isEmpty() || ip.get().trim().isEmpty()) return;
 
@@ -95,6 +104,7 @@ public class CrosswordClient extends Application {
         nameDialog.setTitle("Choose a username");
         nameDialog.setHeaderText("Enter the name shown in the game");
         nameDialog.setContentText("Username:");
+        styleDialog(nameDialog);
         Optional<String> name = nameDialog.showAndWait();
         if (name.isEmpty() || name.get().trim().isEmpty()) return;
 
@@ -104,6 +114,7 @@ public class CrosswordClient extends Application {
             alert.setTitle("Username too long");
             alert.setHeaderText(null);
             alert.setContentText("Use a username with no more than 20 characters.");
+            styleDialog(alert);
             alert.showAndWait();
             return;
         }
@@ -113,7 +124,9 @@ public class CrosswordClient extends Application {
 
     private void showLobby() {
         Label title = new Label("Game Lobby");
+        title.getStyleClass().add("screen-title");
         lobbyStatus = new Label("Connecting to server...");
+        lobbyStatus.getStyleClass().add("status-label");
 
         playerNames = new Label[2];
         playerReadyLabels = new Label[2];
@@ -123,6 +136,7 @@ public class CrosswordClient extends Application {
         playerCards.setAlignment(Pos.CENTER);
 
         readyButton = new Button("Ready");
+        readyButton.getStyleClass().add("primary-button");
         readyButton.setDisable(true);
         readyButton.setOnAction(event -> {
             send(new Message("READY"));
@@ -130,18 +144,27 @@ public class CrosswordClient extends Application {
         });
 
         VBox lobby = new VBox(24, title, lobbyStatus, playerCards, readyButton);
+        lobby.getStyleClass().add("screen");
         lobby.setAlignment(Pos.CENTER);
         root.setCenter(lobby);
     }
 
     private VBox createPlayerCard(int index) {
         Label number = new Label("PLAYER " + (index + 1));
+        number.getStyleClass().add("player-number");
         playerNames[index] = new Label("Waiting for player...");
+        playerNames[index].getStyleClass().add("player-name");
         playerReadyLabels[index] = new Label("Not connected");
+        playerReadyLabels[index].getStyleClass().add("player-status");
 
         VBox card = new VBox(16, number, playerNames[index], playerReadyLabels[index]);
+        card.getStyleClass().add("player-card");
         card.setAlignment(Pos.CENTER);
         return card;
+    }
+
+    private void styleDialog(Dialog<?> dialog) {
+        dialog.getDialogPane().getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
     }
 
     private void updateLobby(Message message) {

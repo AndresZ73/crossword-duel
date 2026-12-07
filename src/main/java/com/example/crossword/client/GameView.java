@@ -15,7 +15,6 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 
 import java.util.function.Consumer;
@@ -51,12 +50,23 @@ public class GameView extends BorderPane {
             send.accept(message);
             skipButton.setDisable(true);
         });
+        skipButton.getStyleClass().add("secondary-button");
         HBox top = new HBox(20, status, timer, scores, skipButton);
+        top.getStyleClass().add("game-header");
         top.setAlignment(Pos.CENTER_LEFT);
+        status.getStyleClass().add("status-label");
+        timer.getStyleClass().add("game-metric");
+        scores.getStyleClass().add("game-metric");
         setTop(top);
-        setBottom(new Label(roundTitle + ": " + crossword.title));
-        setCenter(new ScrollPane(createGrid()));
+        Label title = new Label(roundTitle + ": " + crossword.title);
+        title.getStyleClass().add("round-title");
+        setBottom(title);
+        ScrollPane grid = new ScrollPane(createGrid());
+        grid.getStyleClass().add("grid-scroll");
+        grid.setPannable(true);
+        setCenter(grid);
         ScrollPane clues = new ScrollPane(createClues());
+        clues.getStyleClass().add("clue-scroll");
         clues.setFitToWidth(true);
         setRight(clues);
     }
@@ -116,16 +126,17 @@ public class GameView extends BorderPane {
         }
 
         GridPane grid = new GridPane();
+        grid.getStyleClass().add("crossword-grid");
         grid.setAlignment(Pos.CENTER);
         grid.setHgap(1);
         grid.setVgap(1);
         for (int row = 0; row < crossword.rows; row++) {
             for (int col = 0; col < crossword.cols; col++) {
                 Rectangle square = new Rectangle(32, 32);
-                square.setFill(active[row][col] ? Color.WHITE : Color.DIMGRAY);
-                square.setStroke(Color.BLACK);
                 if (active[row][col]) {
+                    square.getStyleClass().add("active-square");
                     TextField cell = new TextField();
+                    cell.getStyleClass().add("crossword-cell");
                     cell.setEditable(false);
                     cell.setFocusTraversable(true);
                     cell.setAlignment(Pos.CENTER);
@@ -142,12 +153,14 @@ public class GameView extends BorderPane {
                     cell.setOnMouseClicked(event -> selectCell(cellRow, cellCol));
 
                     Label number = new Label(cellNumbers[row][col] == 0 ? "" : String.valueOf(cellNumbers[row][col]));
+                    number.getStyleClass().add("cell-number");
                     number.setMouseTransparent(true);
                     StackPane pane = new StackPane(square, cell, number);
                     StackPane.setAlignment(number, Pos.TOP_LEFT);
                     cells[row][col] = cell;
                     grid.add(pane, col, row);
                 } else {
+                    square.getStyleClass().add("blocked-square");
                     grid.add(square, col, row);
                 }
             }
@@ -159,14 +172,21 @@ public class GameView extends BorderPane {
         VBox clues = new VBox(8);
         VBox across = new VBox(8);
         VBox down = new VBox(8);
+        clues.getStyleClass().add("clue-list");
+        across.getStyleClass().add("clue-group");
+        down.getStyleClass().add("clue-group");
         for (int i = 0; i < crossword.words.size(); i++) {
             WordEntry word = crossword.words.get(i);
             Label clue = new Label(wordNumbers[i] + ". " + word.clue);
+            clue.getStyleClass().add("clue-label");
             if (word.direction.equals("ACROSS")) across.getChildren().add(clue);
             else down.getChildren().add(clue);
         }
-        clues.getChildren().addAll(new Label("Horizontal"), across,
-                new Label("Vertical"), down);
+        Label acrossTitle = new Label("Horizontal");
+        Label downTitle = new Label("Vertical");
+        acrossTitle.getStyleClass().add("clue-heading");
+        downTitle.getStyleClass().add("clue-heading");
+        clues.getChildren().addAll(acrossTitle, across, downTitle, down);
         return clues;
     }
 
@@ -254,6 +274,7 @@ public class GameView extends BorderPane {
             int row = cellRow();
             int col = cellCol();
             if (!locked[row][col]) {
+                highlightCell(row, col);
                 cells[row][col].requestFocus();
                 return true;
             }
@@ -270,6 +291,15 @@ public class GameView extends BorderPane {
     private int cellCol() {
         WordEntry word = crossword.words.get(selectedWord);
         return word.col + (word.direction.equals("ACROSS") ? cursorPosition : 0);
+    }
+
+    private void highlightCell(int row, int col) {
+        for (TextField[] line : cells) {
+            for (TextField cell : line) {
+                if (cell != null) cell.getStyleClass().remove("selected-cell");
+            }
+        }
+        cells[row][col].getStyleClass().add("selected-cell");
     }
 
     private String readWord(int index) {
@@ -291,7 +321,7 @@ public class GameView extends BorderPane {
             int row = word.row + (word.direction.equals("DOWN") ? i : 0);
             int col = word.col + (word.direction.equals("ACROSS") ? i : 0);
             locked[row][col] = true;
-            cells[row][col].setStyle("-fx-control-inner-background: lightgray;");
+            cells[row][col].getStyleClass().add("locked-cell");
         }
     }
 }
