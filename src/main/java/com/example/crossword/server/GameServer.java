@@ -10,7 +10,7 @@ import java.util.List;
 public class GameServer {
     public static void main(String[] args) throws Exception {
         int port = args.length > 0 ? Integer.parseInt(args[0]) : 5000;
-        List<Crossword> pool = CrosswordLoader.load(Path.of("data", "crosswords.json"));
+        List<Crossword> pool = CrosswordLoader.loadAll(Path.of("data", "crosswords"));
         GameRoom room = new GameRoom(pool);
         System.out.println("Servidor iniciado en puerto " + port + ". Esperando dos jugadores...");
         try (ServerSocket server = new ServerSocket(port)) {
