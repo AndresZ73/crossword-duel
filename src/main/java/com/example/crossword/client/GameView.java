@@ -48,6 +48,7 @@ public class GameView extends BorderPane {
         skipButton.setOnAction(event -> {
             Message message = new Message("SKIP");
             send.accept(message);
+            // Ignore extra clicks while the server is advancing this player.
             skipButton.setDisable(true);
         });
         skipButton.getStyleClass().add("secondary-button");
@@ -62,15 +63,14 @@ public class GameView extends BorderPane {
         title.getStyleClass().add("round-title");
         setBottom(title);
         ScrollPane grid = new ScrollPane(createGrid());
-        grid.getStyleClass().add("grid-scroll");
         grid.setPannable(true);
         setCenter(grid);
         ScrollPane clues = new ScrollPane(createClues());
-        clues.getStyleClass().add("clue-scroll");
         clues.setFitToWidth(true);
         setRight(clues);
     }
 
+    // Updates labels from server events and locks cells only after a correct RESULT.
     public void handle(Message message) {
         if (message.type.equals("STATUS")) {
             status.setText(message.text);
@@ -84,10 +84,6 @@ public class GameView extends BorderPane {
             if (message.wordIndex >= 0 && message.wordIndex < crossword.words.size()) {
                 lockWord(message.wordIndex);
             }
-        } else if (message.type.equals("END")) {
-            gameEnded = true;
-            skipButton.setDisable(true);
-            status.setText(message.text);
         } else if (message.type.equals("WAIT")) {
             gameEnded = true;
             skipButton.setDisable(true);
@@ -100,6 +96,7 @@ public class GameView extends BorderPane {
     }
 
     private void numberWords() {
+        // Across and down clues that start in one cell share its number.
         int nextNumber = 1;
         for (int row = 0; row < crossword.rows; row++) {
             for (int col = 0; col < crossword.cols; col++) {
@@ -114,6 +111,8 @@ public class GameView extends BorderPane {
         }
     }
 
+    // Marks cells used by words, then builds letter inputs or blocked squares for each position.
+    // Keyboard filters are attached here because the fields are read-only to protect solved crossings.
     private GridPane createGrid() {
         boolean[][] active = new boolean[crossword.rows][crossword.cols];
         for (WordEntry word : crossword.words) {
@@ -173,8 +172,6 @@ public class GameView extends BorderPane {
         VBox across = new VBox(8);
         VBox down = new VBox(8);
         clues.getStyleClass().add("clue-list");
-        across.getStyleClass().add("clue-group");
-        down.getStyleClass().add("clue-group");
         for (int i = 0; i < crossword.words.size(); i++) {
             WordEntry word = crossword.words.get(i);
             Label clue = new Label(wordNumbers[i] + ". " + word.clue);
@@ -190,6 +187,7 @@ public class GameView extends BorderPane {
         return clues;
     }
 
+    // Clicking a crossing twice switches between its horizontal and vertical words.
     private void selectCell(int row, int col) {
         int across = findWord(row, col, "ACROSS");
         int down = findWord(row, col, "DOWN");
@@ -204,6 +202,7 @@ public class GameView extends BorderPane {
         if (wordIndex >= 0) selectWord(wordIndex, wordPosition(wordIndex, row, col));
     }
 
+    // Returns the index of a word only if the cell lies within its requested direction.
     private int findWord(int row, int col, String direction) {
         for (int i = 0; i < crossword.words.size(); i++) {
             WordEntry word = crossword.words.get(i);
@@ -221,6 +220,7 @@ public class GameView extends BorderPane {
         return word.direction.equals("DOWN") ? row - word.row : col - word.col;
     }
 
+    // Sets the active clue and cursor, then moves past any letters locked by solved crossings.
     private void selectWord(int index, int position) {
         selectedWord = index;
         cursorPosition = position;
@@ -229,12 +229,13 @@ public class GameView extends BorderPane {
         moveToEditable(1);
     }
 
+    // Ignores invalid input, fills the current cell, and sends an answer only when the word is complete.
     private void typeLetter(String character) {
         if (gameEnded || selectedWord < 0 || character.length() != 1
                 || !Character.isLetter(character.charAt(0)) || !moveToEditable(1)) return;
         cells[cellRow()][cellCol()].setText(String.valueOf(Character.toUpperCase(character.charAt(0))));
         cursorPosition++;
-        String answer = readWord(selectedWord);
+        String answer = readWord();
         if (answer != null) {
             Message message = new Message("ANSWER");
             message.wordIndex = selectedWord;
@@ -244,6 +245,7 @@ public class GameView extends BorderPane {
         moveToEditable(1);
     }
 
+    // Cells are non-editable so input can skip letters locked by solved crossings.
     private void handleKey(KeyEvent event) {
         if (event.getCode() == KeyCode.BACK_SPACE) {
             backspace();
@@ -257,6 +259,7 @@ public class GameView extends BorderPane {
     private void backspace() {
         if (gameEnded || selectedWord < 0) return;
         WordEntry word = crossword.words.get(selectedWord);
+        // An empty cell moves the cursor back first; a filled cell is cleared in place.
         if (cursorPosition >= word.answer.length()) cursorPosition = word.answer.length() - 1;
         else if (cells[cellRow()][cellCol()].getText().isEmpty()) cursorPosition--;
         if (moveToEditable(-1)) cells[cellRow()][cellCol()].setText("");
@@ -268,6 +271,7 @@ public class GameView extends BorderPane {
         }
     }
 
+    // Searches in the requested direction until it finds an unlocked cell or reaches the word's end.
     private boolean moveToEditable(int direction) {
         WordEntry word = crossword.words.get(selectedWord);
         while (cursorPosition >= 0 && cursorPosition < word.answer.length()) {
@@ -302,8 +306,9 @@ public class GameView extends BorderPane {
         cells[row][col].getStyleClass().add("selected-cell");
     }
 
-    private String readWord(int index) {
-        WordEntry word = crossword.words.get(index);
+    // Reads letters in crossword order; null means the server should not check an incomplete word.
+    private String readWord() {
+        WordEntry word = crossword.words.get(selectedWord);
         StringBuilder answer = new StringBuilder();
         for (int i = 0; i < word.answer.length(); i++) {
             int row = word.row + (word.direction.equals("DOWN") ? i : 0);
@@ -316,6 +321,7 @@ public class GameView extends BorderPane {
     }
 
     private void lockWord(int index) {
+        // Protect correct letters in crossing words from being changed later.
         WordEntry word = crossword.words.get(index);
         for (int i = 0; i < word.answer.length(); i++) {
             int row = word.row + (word.direction.equals("DOWN") ? i : 0);

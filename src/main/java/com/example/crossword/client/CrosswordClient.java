@@ -23,6 +23,7 @@ import java.io.PrintWriter;
 import java.net.Socket;
 import java.util.Optional;
 
+// Keeping one connection lets the same player return to the lobby after each match.
 public class CrosswordClient extends Application {
     private static final int SERVER_PORT = 5000;
 
@@ -38,6 +39,7 @@ public class CrosswordClient extends Application {
     private Label[] playerReadyLabels;
     private Button readyButton;
     private Message lobbyMessage;
+    private String lobbyNotice;
 
     private GameView gameView;
 
@@ -91,6 +93,7 @@ public class CrosswordClient extends Application {
         alert.showAndWait();
     }
 
+    // Collects the server IP and name, checks the name, then begins connecting.
     private void askForConnection() {
         TextInputDialog ipDialog = new TextInputDialog("127.0.0.1");
         ipDialog.setTitle("Connect to a server");
@@ -167,6 +170,7 @@ public class CrosswordClient extends Application {
         dialog.getDialogPane().getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
     }
 
+    // Maps the server's two player slots to the lobby and enables Ready only when allowed.
     private void updateLobby(Message message) {
         lobbyMessage = message;
 
@@ -184,7 +188,9 @@ public class CrosswordClient extends Application {
             }
         }
 
-        if (connectedPlayers < 2) {
+        if (lobbyNotice != null && connectedPlayers == 2) {
+            lobbyStatus.setText(lobbyNotice + " Ready for another game.");
+        } else if (connectedPlayers < 2) {
             lobbyStatus.setText("Waiting for the other player to connect...");
         } else if (message.readyStatus[0] && message.readyStatus[1]) {
             lobbyStatus.setText("Both players are ready. Starting the game...");
@@ -197,7 +203,9 @@ public class CrosswordClient extends Application {
         readyButton.setDisable(!canGetReady);
     }
 
+    // Connects in the background, sends JOIN, then forwards incoming messages to the UI.
     private void connect(String host, String username) {
+        // Socket connection attempts can block, so keep them off the JavaFX thread.
         new Thread(() -> {
             try (Socket socket = new Socket(host, SERVER_PORT)) {
                 connection = socket;
@@ -211,6 +219,7 @@ public class CrosswordClient extends Application {
 
                     boolean receivedReply = false;
                     String line;
+                    // Server messages arrive on this thread; UI updates run on JavaFX.
                     while ((line = in.readLine()) != null) {
                         Message message = gson.fromJson(line, Message.class);
                         if (message.type.equals("WELCOME") || message.type.equals("ERROR")) receivedReply = true;
@@ -232,12 +241,14 @@ public class CrosswordClient extends Application {
         }, "server-reader").start();
     }
 
+    // Lobby messages refresh the lobby, ROUND opens the board, and END returns to the lobby.
     private void handle(Message message) {
         if (message.type.equals("WELCOME")) {
             playerNumber = message.player;
             if (playerNames == null) showLobby();
             if (lobbyMessage != null) updateLobby(lobbyMessage);
         } else if (message.type.equals("LOBBY")) {
+            // The server may send LOBBY before WELCOME assigns this client's player number.
             if (playerNames == null) lobbyMessage = message;
             else updateLobby(message);
         } else if (message.type.equals("ROUND")) {
@@ -245,6 +256,12 @@ public class CrosswordClient extends Application {
         } else if (message.type.equals("ERROR")) {
             if (playerNumber == 0) showConnectionError(message.text);
             else lobbyStatus.setText(message.text);
+        } else if (message.type.equals("END")) {
+            // Keep the result because the following LOBBY update changes the status label.
+            lobbyNotice = message.text;
+            gameView = null;
+            showLobby();
+            lobbyStatus.setText(lobbyNotice);
         } else if (gameView != null) {
             gameView.handle(message);
         } else if (message.type.equals("STATUS") && lobbyStatus != null) {

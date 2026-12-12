@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+// Connection threads and the timer share this state, so player actions are synchronized.
 public class GameRoom {
     private final List<Crossword> pool;
     private final PlayerConnection[] players = new PlayerConnection[2];
@@ -16,20 +17,29 @@ public class GameRoom {
     private final int[] playerRound = new int[2];
     private final boolean[] waiting = new boolean[2];
     private final boolean[] skipped = new boolean[2];
+    // Stops a tiebreaker from repeating a puzzle from the same match.
+    private final List<Crossword> usedCrosswords = new ArrayList<>();
     private List<Crossword> rounds;
     private long endTime;
-    private volatile boolean playing;
+    private boolean playing;
 
     public GameRoom(List<Crossword> pool) {
         this.pool = pool;
     }
 
-    public synchronized void add(PlayerConnection player) {
-        int slot = player.getNumber() - 1;
+    // Rejects joins during a match or when both slots are full; otherwise assigns a slot.
+    public synchronized boolean add(PlayerConnection player) {
+        if (playing) return false;
+        int slot = players[0] == null ? 0 : players[1] == null ? 1 : -1;
+        if (slot < 0) return false;
+        player.setNumber(slot + 1);
         players[slot] = player;
         broadcastLobby();
+        return true;
     }
 
+    // Marks this player ready and starts the match once both players are ready.
+    // The lock prevents simultaneous READY messages from starting the match twice.
     public synchronized void setReady(PlayerConnection player) {
         if (playing) return;
         player.setReady(true);
@@ -37,11 +47,30 @@ public class GameRoom {
         if (players[0] != null && players[1] != null && players[0].isReady() && players[1].isReady()) startGame(false);
     }
 
+    // Starts a normal three-round match or a one-round tiebreaker.
+    // New matches reset scores; tiebreakers keep scores and use an unused puzzle when possible.
+    // Both paths reset each player's round state and start a timer for the new deadline.
     private void startGame(boolean isTieBreaker) {
         playing = true;
+        if (!isTieBreaker) {
+            players[0].setScore(0);
+            players[1].setScore(0);
+        }
+        // Shuffle a copy so the original pool remains available for later games.
         List<Crossword> shuffled = new ArrayList<>(pool);
         Collections.shuffle(shuffled);
+        if (isTieBreaker) {
+            shuffled.removeAll(usedCrosswords);
+            if (shuffled.isEmpty()) {
+                // Reuse the pool only if repeated ties have used every puzzle.
+                shuffled = new ArrayList<>(pool);
+                Collections.shuffle(shuffled);
+            }
+        } else {
+            usedCrosswords.clear();
+        }
         rounds = shuffled.subList(0, isTieBreaker ? 1 : 3);
+        usedCrosswords.addAll(rounds);
         endTime = System.currentTimeMillis() + 180_000;
         for (int i = 0; i < 2; i++) {
             playerRound[i] = 0;
@@ -62,9 +91,10 @@ public class GameRoom {
         m.crossword = rounds.get(playerRound[index]);
         m.text = rounds.size() == 1 ? "Tiebreaker" : "Crossword " + (playerRound[index] + 1) + " of 3";
         player.send(m);
-        broadcastScores();
+        sendScores(player);
     }
 
+    // Checks the current word on the server, awards points once, and advances when all words are solved.
     public synchronized void submit(PlayerConnection player, int index, String answer) {
         if (!playing || System.currentTimeMillis() >= endTime || answer == null || index < 0) return;
         int playerIndex = player.getNumber() - 1;
@@ -81,6 +111,7 @@ public class GameRoom {
         }
         solvedWords[playerIndex][index] = true;
         solvedWordCounts[playerIndex]++;
+        // Use the match deadline so faster answers earn more points.
         int seconds = Math.max(0, (int) ((endTime - System.currentTimeMillis()) / 1000));
         int points = 100 + seconds;
         player.addScore(points);
@@ -98,6 +129,8 @@ public class GameRoom {
         if (!waiting[playerIndex]) advance(player, false);
     }
 
+    // Loads the next puzzle or marks the player as waiting after the last puzzle.
+    // Tiebreakers have no next round, so the player waits for the opponent there too.
     private void advance(PlayerConnection player, boolean completed) {
         int playerIndex = player.getNumber() - 1;
         if (rounds.size() == 1) {
@@ -129,6 +162,8 @@ public class GameRoom {
         player.send(wait);
     }
 
+    // Runs after both players finish or skip; compares scores and starts a tiebreaker if needed.
+    // If both skip the tiebreaker, it ends in a tie instead of starting an endless loop.
     private void finishIfBothWaiting() {
         if (!waiting[0] || !waiting[1]) return;
         if (players[0].getScore() == players[1].getScore()) {
@@ -144,16 +179,27 @@ public class GameRoom {
         }
     }
 
+    // Sends timer updates from a background thread and resolves the match at the deadline.
+    // The deadline check prevents an older timer from ending a later tiebreaker or replay.
     private void countdown(long gameEndTime) {
-        while (playing) {
-            int seconds = (int) ((gameEndTime - System.currentTimeMillis()) / 1000);
-            if (seconds <= 0) break;
+        while (true) {
+            int seconds;
+            PlayerConnection[] connectedPlayers;
+            synchronized (this) {
+                if (!playing || gameEndTime != endTime) return;
+                seconds = (int) ((gameEndTime - System.currentTimeMillis()) / 1000);
+                if (seconds <= 0) break;
+                // Snapshot under the room lock; disconnects may change the player slots.
+                connectedPlayers = players.clone();
+            }
+
             Message timer = new Message("TIMER");
             timer.seconds = seconds;
-            for (PlayerConnection player : players) if (player != null) player.send(timer);
+            for (PlayerConnection player : connectedPlayers) if (player != null) player.send(timer);
             try { Thread.sleep(1000); } catch (InterruptedException e) { return; }
         }
         synchronized (this) {
+            // Verify the deadline under the room lock; a newer game may have replaced it.
             if (!playing || gameEndTime != endTime) return;
             if (players[0].getScore() == players[1].getScore()) {
                 broadcastStatus("The score is tied. Starting another tiebreaker crossword.");
@@ -171,19 +217,31 @@ public class GameRoom {
         }
     }
 
+    // Stops the match, clears Ready, then sends the result and refreshed lobby state.
     private void endGame(String text) {
         playing = false;
+        // Both players must confirm before the next match can start.
+        for (PlayerConnection player : players) {
+            if (player != null) player.setReady(false);
+        }
         Message end = new Message("END");
         end.text = text;
         for (PlayerConnection player : players) if (player != null) player.send(end);
+        broadcastLobby();
     }
 
     private void broadcastScores() {
         if (players[0] == null || players[1] == null) return;
+        sendScores(players[0]);
+        sendScores(players[1]);
+    }
+
+    private void sendScores(PlayerConnection player) {
+        // A new client view needs totals from the earlier rounds as well.
         Message m = new Message("SCORES");
         m.scores = new int[]{players[0].getScore(), players[1].getScore()};
         m.names = new String[]{players[0].getName(), players[1].getName()};
-        for (PlayerConnection player : players) player.send(m);
+        player.send(m);
     }
 
     private void broadcastLobby() {
@@ -207,13 +265,22 @@ public class GameRoom {
         for (PlayerConnection player : players) if (player != null) player.send(m);
     }
 
+    // Removes the disconnected player and frees the slot for a replacement.
+    // During a match, the remaining player wins; the identity check protects a reused slot.
     public synchronized void disconnected(PlayerConnection player) {
+        int index = player.getNumber() - 1;
+        if (players[index] != player) return;
+        PlayerConnection other = players[1 - index];
+        if (other != null) other.setReady(false);
         boolean wasPlaying = playing;
         if (wasPlaying) {
-            PlayerConnection winner = players[1 - (player.getNumber() - 1)];
-            endGame(winner.getName() + " wins because " + player.getName() + " disconnected.");
+            if (other != null) {
+                players[index] = null;
+                endGame(other.getName() + " wins because " + player.getName() + " disconnected.");
+                return;
+            }
         }
-        players[player.getNumber() - 1] = null;
-        if (!wasPlaying) broadcastLobby();
+        players[index] = null;
+        broadcastLobby();
     }
 }

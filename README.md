@@ -1,19 +1,25 @@
-# Crossword Duel game
+# Crossword Duel
 
-You need at least 2 players in order to play! (although you can play by your own if you run 2 clients in the terminal)
+Crossword Duel is a two-player crossword game. The server manages the room and game, and each JavaFX client displays one player's puzzle and score.
 
-# Instructions to run the game
+## Requirements
 
-## 1. Open a terminal and locate the game folder
+- Java 17 or later
+- Maven
+- The project files in this repository, including `data/crosswords`
 
-## 2. Run the server with the following command:
+## Run the game
 
-`mvn compile exec:java -Dexec.mainClass="com.example.crossword.server.GameServer"`
+1. Open a terminal in the project folder.
+2. Start the server:
 
-After running this command in the terminal, the server should show you its IP address that each client will have to enter in order to play
+   `mvn compile exec:java -Dexec.mainClass="com.example.crossword.server.GameServer"`
 
-## 3. Run the game client with the following command:
+   The server prints its IP address and listens on port `5000`.
+3. Start two clients, each in a separate terminal:
 
-`mvn javafx:run`
+   `mvn javafx:run`
 
-After running the client click on the `play` button, enter the IP address provided by the server and have fun!
+4. In each client, select **Play**, enter the server's IP address, and choose a username. Both players must select **Ready** to begin.
+
+Players on another computer must use the server computer's reachable IP address and be able to connect to port `5000`. To stop a client or the server, press `Ctrl+C` in its terminal or close its window.
