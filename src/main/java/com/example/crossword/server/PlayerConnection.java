@@ -9,25 +9,27 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
 
+// Keeping each socket with its player lets room broadcasts reach the right client.
 public class PlayerConnection {
     private final Socket socket;
     private final BufferedReader in;
     private final PrintWriter out;
     private final Gson gson = new Gson();
-    private final int number;
+    private int number;
     private final GameRoom room;
     private String name;
     private boolean ready;
     private int score;
 
-    public PlayerConnection(Socket socket, int number, GameRoom room) throws IOException {
+    public PlayerConnection(Socket socket, GameRoom room) throws IOException {
         this.socket = socket;
-        this.number = number;
         this.room = room;
         in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
         out = new PrintWriter(socket.getOutputStream(), true);
     }
 
+    // Validates JOIN, registers the player, then routes each later command to the room.
+    // The finally block releases the slot only if registration succeeded.
     public void run() {
         boolean joined = false;
         try {
@@ -43,7 +45,10 @@ public class PlayerConnection {
                 return;
             }
             name = requestedName;
-            room.add(this);
+            if (!room.add(this)) {
+                sendError("The room is full or a game is in progress.");
+                return;
+            }
             joined = true;
             Message welcome = new Message("WELCOME");
             welcome.player = number;
@@ -68,6 +73,7 @@ public class PlayerConnection {
         }
     }
 
+    // Room broadcasts and the timer can write at the same time; keep JSON lines intact.
     public synchronized void send(Message message) {
         out.println(gson.toJson(message));
     }
@@ -82,12 +88,20 @@ public class PlayerConnection {
         return number;
     }
 
+    public void setNumber(int number) {
+        this.number = number;
+    }
+
     public String getName() {
         return name;
     }
 
     public int getScore() {
         return score;
+    }
+
+    public void setScore(int score) {
+        this.score = score;
     }
 
     public void addScore(int points) {

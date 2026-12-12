@@ -2,6 +2,7 @@ package com.example.crossword.common;
 
 import com.example.crossword.model.Crossword;
 
+// Shared format keeps client and server messages consistent over the socket.
 public class Message {
     public String type;
     public String text;
@@ -15,6 +16,7 @@ public class Message {
     public Crossword crossword;
     public int[] scores;
 
+    // Used by Gson when it reads a message from JSON.
     public Message() {
     }
 
