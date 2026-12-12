@@ -13,7 +13,7 @@ Crossword Duel is a two-player crossword game. The server manages the room and g
 1. Open a terminal in the project folder.
 2. Start the server:
 
-   `mvn compile exec:java -Dexec.mainClass="com.example.crossword.server.GameServer"`
+   `mvn compile exec:java "-Dexec.mainClass=com.example.crossword.server.GameServer"`
 
    The server prints its IP address and listens on port `5000`.
 3. Start two clients, each in a separate terminal:
